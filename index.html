@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Tracker</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue-50: #eff6ff;
+            --blue-100: #dbeafe;
+            --blue-200: #bfdbfe;
+            --blue-400: #60a5fa;
+            --blue-500: #3b82f6;
+            --blue-600: #2563eb;
+            --blue-700: #1d4ed8;
+            --amber-50: #fffbeb;
+            --amber-100: #fef3c7;
+            --amber-400: #fbbf24;
+            --amber-500: #f59e0b;
+            --amber-600: #d97706;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --red-500: #ef4444;
+            --radius: 16px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.05);
+            --shadow-lg: 0 4px 24px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #ecfeff 100%);
+            min-height: 100vh;
+            color: var(--gray-800);
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 32px 0 24px;
+        }
+        .header-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+            display: block;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* Summary Cards */
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .summary-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 16px 12px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .summary-card.intake { border-top: 3px solid var(--blue-500); }
+        .summary-card.output { border-top: 3px solid var(--amber-500); }
+        .summary-card.net { border-top: 3px solid #10b981; }
+        .summary-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray-500);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .summary-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .summary-card.intake .summary-value { color: var(--blue-600); }
+        .summary-card.output .summary-value { color: var(--amber-600); }
+        .summary-card.net .summary-value { color: #059669; }
+        .summary-unit {
+            font-size: 12px;
+            color: var(--gray-400);
+            font-weight: 500;
+        }
+
+        /* Quick Add Buttons */
+        .quick-add-section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .section-title span { font-size: 16px; }
+
+        .tab-bar {
+            display: flex;
+            background: var(--gray-100);
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 16px;
+        }
+        .tab {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-500);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab.active-intake {
+            background: var(--blue-500);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+        }
+        .tab.active-output {
+            background: var(--amber-500);
+            color: white;
+            box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+        }
+
+        .quick-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .quick-btn {
+            padding: 12px 8px;
+            border-radius: 12px;
+            border: 2px solid var(--gray-200);
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--gray-700);
+        }
+        .quick-btn:hover { transform: translateY(-1px); }
+        .quick-btn:active { transform: scale(0.96); }
+        .quick-btn.intake-btn:hover, .quick-btn.intake-btn:active {
+            border-color: var(--blue-400);
+            background: var(--blue-50);
+            color: var(--blue-700);
+        }
+        .quick-btn.output-btn:hover, .quick-btn.output-btn:active {
+            border-color: var(--amber-400);
+            background: var(--amber-50);
+            color: var(--amber-600);
+        }
+        .quick-btn small {
+            display: block;
+            font-size: 10px;
+            color: var(--gray-400);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        /* Custom amount */
+        .custom-row {
+            display: flex;
+            gap: 8px;
+        }
+        .custom-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s;
+            background: var(--gray-50);
+        }
+        .custom-input:focus { border-color: var(--blue-400); background: white; }
+        .custom-input.output-mode:focus { border-color: var(--amber-400); }
+        .add-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .add-btn:active { transform: scale(0.96); }
+        .add-btn.intake-mode { background: var(--blue-500); }
+        .add-btn.intake-mode:hover { background: var(--blue-600); }
+        .add-btn.output-mode { background: var(--amber-500); }
+        .add-btn.output-mode:hover { background: var(--amber-600); }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            z-index: 100;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.intake-toast { background: var(--blue-500); }
+        .toast.output-toast { background: var(--amber-500); }
+
+        /* Log */
+        .log-section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .clear-btn {
+            font-size: 12px;
+            color: var(--red-500);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .clear-btn:hover { background: #fef2f2; }
+
+        .log-list { list-style: none; }
+        .log-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--gray-100);
+            animation: slideIn 0.25s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .log-item:last-child { border-bottom: none; }
+        .log-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .log-dot.intake { background: var(--blue-500); }
+        .log-dot.output { background: var(--amber-500); }
+        .log-info { flex: 1; }
+        .log-amount {
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .log-type {
+            font-size: 12px;
+            color: var(--gray-400);
+        }
+        .log-time {
+            font-size: 13px;
+            color: var(--gray-400);
+            font-weight: 500;
+        }
+        .log-delete {
+            margin-left: 8px;
+            background: none;
+            border: none;
+            color: var(--gray-300);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .log-delete:hover { color: var(--red-500); background: #fef2f2; }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px 0;
+            color: var(--gray-400);
+        }
+        .empty-state span { font-size: 36px; display: block; margin-bottom: 8px; }
+
+        .footer {
+            text-align: center;
+            padding: 16px;
+            color: var(--gray-400);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <span class="header-icon">💧</span>
+            <h1>Water Tracker</h1>
+            <p>Stay hydrated, stay healthy</p>
+        </div>
+
+        <div class="summary">
+            <div class="summary-card intake">
+                <div class="summary-label">Intake</div>
+                <div class="summary-value" id="totalIntake">0</div>
+                <div class="summary-unit">ml</div>
+            </div>
+            <div class="summary-card output">
+                <div class="summary-label">Output</div>
+                <div class="summary-value" id="totalOutput">0</div>
+                <div class="summary-unit">ml</div>
+            </div>
+            <div class="summary-card net">
+                <div class="summary-label">Balance</div>
+                <div class="summary-value" id="netBalance">0</div>
+                <div class="summary-unit">ml</div>
+            </div>
+        </div>
+
+        <div class="quick-add-section">
+            <div class="tab-bar">
+                <button class="tab active-intake" id="tabIntake" onclick="setMode('intake')">💧 Intake</button>
+                <button class="tab" id="tabOutput" onclick="setMode('output')">🚿 Output</button>
+            </div>
+
+            <div class="quick-buttons" id="quickButtons">
+                <button class="quick-btn intake-btn" onclick="addEntry(100)">100<small>ml</small></button>
+                <button class="quick-btn intake-btn" onclick="addEntry(200)">200<small>ml</small></button>
+                <button class="quick-btn intake-btn" onclick="addEntry(250)">250<small>ml</small></button>
+                <button class="quick-btn intake-btn" onclick="addEntry(500)">500<small>ml</small></button>
+            </div>
+
+            <div class="custom-row">
+                <input type="number" class="custom-input" id="customAmount" placeholder="Custom amount (ml)" min="1" max="5000" inputmode="numeric">
+                <button class="add-btn intake-mode" id="addBtn" onclick="addCustom()">Add</button>
+            </div>
+        </div>
+
+        <div class="log-section">
+            <div class="log-header">
+                <div class="section-title"><span>📋</span> Today's Log</div>
+                <button class="clear-btn" onclick="clearAll()">Clear All</button>
+            </div>
+            <ul class="log-list" id="logList">
+                <li class="empty-state"><span>🥤</span>No entries yet.<br>Start tracking your water!</li>
+            </ul>
+        </div>
+
+        <div class="footer">Session-based &middot; Data stays in your browser</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let mode = 'intake';
+        let entries = JSON.parse(sessionStorage.getItem('waterEntries') || '[]');
+
+        function setMode(m) {
+            mode = m;
+            const tabI = document.getElementById('tabIntake');
+            const tabO = document.getElementById('tabOutput');
+            const addBtn = document.getElementById('addBtn');
+            const input = document.getElementById('customAmount');
+            const quickBtns = document.getElementById('quickButtons');
+
+            tabI.className = 'tab' + (m === 'intake' ? ' active-intake' : '');
+            tabO.className = 'tab' + (m === 'output' ? ' active-output' : '');
+            addBtn.className = 'add-btn ' + m + '-mode';
+            input.className = 'custom-input' + (m === 'output' ? ' output-mode' : '');
+
+            const amounts = m === 'intake' ? [100, 200, 250, 500] : [100, 150, 200, 300];
+            const btnClass = m === 'intake' ? 'intake-btn' : 'output-btn';
+            quickBtns.innerHTML = amounts.map(a =>
+                `<button class="quick-btn ${btnClass}" onclick="addEntry(${a})">${a}<small>ml</small></button>`
+            ).join('');
+        }
+
+        function addEntry(amount) {
+            if (!amount || amount <= 0) return;
+            const entry = {
+                id: Date.now(),
+                type: mode,
+                amount: Math.round(amount),
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+            entries.unshift(entry);
+            save();
+            render();
+            showToast(entry);
+        }
+
+        function addCustom() {
+            const input = document.getElementById('customAmount');
+            const val = parseInt(input.value);
+            if (val > 0) {
+                addEntry(val);
+                input.value = '';
+            }
+        }
+
+        function deleteEntry(id) {
+            entries = entries.filter(e => e.id !== id);
+            save();
+            render();
+        }
+
+        function clearAll() {
+            if (entries.length === 0) return;
+            entries = [];
+            save();
+            render();
+        }
+
+        function save() {
+            sessionStorage.setItem('waterEntries', JSON.stringify(entries));
+        }
+
+        function showToast(entry) {
+            const t = document.getElementById('toast');
+            t.textContent = `${entry.type === 'intake' ? '💧' : '🚿'} ${entry.amount} ml ${entry.type}`;
+            t.className = `toast ${entry.type}-toast show`;
+            setTimeout(() => t.classList.remove('show'), 1800);
+        }
+
+        function render() {
+            const totalI = entries.filter(e => e.type === 'intake').reduce((s, e) => s + e.amount, 0);
+            const totalO = entries.filter(e => e.type === 'output').reduce((s, e) => s + e.amount, 0);
+            document.getElementById('totalIntake').textContent = totalI;
+            document.getElementById('totalOutput').textContent = totalO;
+            document.getElementById('netBalance').textContent = totalI - totalO;
+
+            const list = document.getElementById('logList');
+            if (entries.length === 0) {
+                list.innerHTML = '<li class="empty-state"><span>🥤</span>No entries yet.<br>Start tracking your water!</li>';
+                return;
+            }
+            list.innerHTML = entries.map(e => `
+                <li class="log-item">
+                    <div class="log-dot ${e.type}"></div>
+                    <div class="log-info">
+                        <span class="log-amount">${e.amount} ml</span>
+                        <span class="log-type">${e.type === 'intake' ? 'Intake' : 'Output'}</span>
+                    </div>
+                    <span class="log-time">${e.time}</span>
+                    <button class="log-delete" onclick="deleteEntry(${e.id})" title="Delete">&times;</button>
+                </li>
+            `).join('');
+        }
+
+        document.getElementById('customAmount').addEventListener('keydown', e => {
+            if (e.key === 'Enter') addCustom();
+        });
+
+        render();
+    </script>
+</body>
+</html>
